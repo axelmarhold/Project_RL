@@ -44,103 +44,82 @@ Investigating Misleading Distance Heuristics in Q-Learning}
 \maketitle
 
 \begin{abstract}
-Reward shaping can make sparse-reward reinforcement learning problems easier
-to solve, but a heuristic that rewards local progress can mislead an agent when
-obstacles make the useful route initially move away from the goal. We study
-this effect in tabular Q-learning on a deterministic GridWorld with an open
-layout and dead ends of varying depths. We compare no shaping, a
-progress-only distance reward, potential-based reward shaping (PBRS) using
-Manhattan distance, and PBRS using obstacle-aware shortest-path distance.
-Experiments use 20 random seeds, 20,000 training transitions per run, and five
-shaping scales from \(10^{-4}\) to \(1\). Across 64 unique
-method--layout--scale conditions, shortest-path PBRS achieved high success
-throughout training. In contrast, progress-only shaping and Manhattan PBRS
-failed to reach the goal in obstacle layouts under the fixed training budget,
-including at the smaller tested scales. In the open layout, both PBRS
-variants improved mean checkpoint success relative to the unshaped baseline.
-The results illustrate that heuristic quality matters substantially in this
-controlled setting. They do not contradict the policy-invariance guarantee
-for PBRS: that guarantee does not imply identical finite-budget learning
-behavior.
+Reward shaping gives an agent extra feedback before it reaches the goal. This
+can help, but a distance heuristic can also be misleading when a route around
+an obstacle first moves away from the goal. We tested this with tabular
+Q-learning in a deterministic GridWorld with an open layout and dead ends of
+different depths. We compared no shaping, a progress-only distance reward,
+Manhattan-distance potential-based reward shaping (PBRS), and PBRS based on
+obstacle-aware shortest-path distance. Each setting used 20 random seeds and
+20,000 training transitions per run, with five shaping scales from
+\(10^{-4}\) to \(1\). Across 64 method--layout--scale conditions,
+shortest-path PBRS maintained high success during training. Progress-only
+shaping and Manhattan PBRS did not reach the goal in the dead-end layouts
+within the training budget, even at the smaller scales. In the open layout,
+both PBRS methods had higher mean checkpoint success than the unshaped
+baseline. These results show that the choice of distance heuristic matters
+for this setup. They do not contradict the policy-invariance result for PBRS:
+that result does not guarantee the same learning speed within a fixed budget.
 \end{abstract}
 
 \section{Introduction}
 
-In sparse-reward tasks, an agent may receive useful feedback only after
-reaching a goal. This can make early exploration inefficient. Reward shaping
-adds intermediate feedback intended to guide learning. A simple approach is
-to reward moves that reduce distance to the goal. Such a signal is attractive
-because it is easy to compute, but it can be misleading: a shortest route
-around an obstacle may require moving away from the goal before approaching
-it.
+In a sparse-reward task, an agent may get no useful feedback until it reaches
+the goal. Reward shaping adds feedback along the way. One simple idea is to
+reward moves that get closer to the goal. This can help in an open maze, but
+around an obstacle the route may first require moving farther away.
 
-This project studies how distance-based shaping affects the learning speed
-and performance of Q-learning in controlled maze environments. We compare a
-naive progress reward with two potential-based methods: one using Manhattan
-distance and one using shortest-path distance that accounts for walls. The
-open layout tests whether shaping helps when the heuristic is aligned with
-the route. Dead-end layouts test what happens when local distance progress
-conflicts with the route to the goal.
+We compare three distance-based shaping methods with an unshaped Q-learning
+baseline. The methods use a progress-only reward, Manhattan-distance PBRS, or
+PBRS based on the shortest path around walls. We use an open layout and
+dead-end layouts to see how each method behaves when distance to the goal
+does, or does not, match progress along a useful route.
 
-Our research question is: \emph{How does distance-based reward shaping affect
-the learning speed and performance of Q-learning in maze environments with
-different obstacles?} We evaluate the original task reward, not the shaped
-training reward, so methods are compared on the same objective.
+Our question is: \emph{How does distance-based reward shaping affect
+Q-learning in mazes with different obstacles?} We compare methods using the
+original task reward rather than their shaped training rewards.
 
 \section{Related Work and Contribution}
 
-Reward shaping has long been used to provide denser feedback to reinforcement
-learners. Randl{\o}v and Alstr{\o}m showed that a poorly designed shaping
-signal can induce undesirable behavior: their bicycle agent learned to ride
-in circles when rewarded for moving toward a goal without a suitable penalty
-for moving away \cite{randlov1998}. This is a relevant precedent for our
-question because it demonstrates that an intuitively helpful progress signal
-can create a failure mode. Their study, however, concerns a bicycle task and
-does not systematically vary maze dead-end depth and distance-shaping scale.
+Reward shaping is a common way to give a learner more feedback. Randl{\o}v
+and Alstr{\o}m showed that a poorly chosen shaping reward can lead to
+unexpected behavior: their bicycle agent learned to ride in circles when it
+was rewarded for moving toward a goal without a suitable penalty for moving
+away \cite{randlov1998}. This is similar to the problem we study, although
+their task was a bicycle simulation rather than a maze, and they did not vary
+dead-end depth or shaping scale.
 
-Ng, Harada, and Russell characterized a policy-invariant class of reward
-transformations. In a discounted Markov decision process, a shaping term of
-the form
+Ng, Harada, and Russell described a class of reward transformations that
+preserves optimal policies. For a discounted Markov decision process, the
+shaping term has the form
 \[
 F(s,a,s') = \gamma\Phi(s')-\Phi(s)
 \]
-preserves optimal policies under the theorem's assumptions
-\cite{ng1999}. The guarantee concerns optimal policies; it does not assert
-that different potentials produce the same finite-sample learning speed.
-Wiewiora connected potential-based shaping to Q-value initialization under
-specific conditions \cite{wiewiora2003}, and Devlin and Kudenko studied
-dynamic potentials \cite{devlin2012}. Patterson et al.\ discuss sound
-empirical design and statistical reporting in reinforcement learning
-\cite{patterson2024}.
+\cite{ng1999}. This guarantee is about which policy is optimal; it does not
+mean that every potential leads to the same learning speed. Wiewiora linked
+potential-based shaping to Q-value initialization under specific conditions
+\cite{wiewiora2003}. Devlin and Kudenko later studied dynamic potentials
+\cite{devlin2012}. Patterson et al.\ discuss experimental design and
+reporting in reinforcement learning \cite{patterson2024}.
 
-\textbf{Maze-solving work and the scope of our claim.} A 2026 overview,
+\textbf{Maze-solving work and our scope.} A 2026 overview,
 \emph{An Investigation on Reinforcement Learning Approaches to Maze Solving},
-includes reward shaping among several categories of RL methods for maze
-solving \cite{mazeSurvey2026}. This confirms that reward shaping in maze
-problems is part of an existing research landscape; it is not itself a new
-topic. Based on the overview's abstract, it is a broad survey rather than the
-controlled finite-budget comparison of distance-potential choice, dead-end
-depth, and shaping scale performed here. We have not conducted a systematic
-review of every maze-solving or shaping paper, so we make no claim that no
-prior work has tested a similar hypothesis.
+includes reward shaping among several approaches to maze solving
+\cite{mazeSurvey2026}. The abstract describes a broad overview, rather than a
+controlled comparison of distance heuristics, dead-end depth, and shaping
+scale like the one in our experiments. We have not reviewed every paper on
+maze solving, so we cannot say that no one has tested a similar question.
 
-\textbf{Scope of novelty.} Following the feedback on our proposal, we clarify
-that this project does not introduce a new shaping algorithm and does not
-claim that reward-shaping failures or PBRS are new topics. The closely related
-work discussed above establishes important theory, examples of shaping
-failure, and a broader survey of RL maze-solving methods. It does not, in the
-sources we have reviewed, answer the specific controlled comparison we
-conduct: how a progress-only signal, Manhattan PBRS, and obstacle-aware
-shortest-path PBRS interact with dead-end depth and shaping scale under the
-same tabular Q-learning protocol. Our contribution is an empirical,
-finite-budget comparison of these factors, including cases where shaping
-fails, across 20-seed runs. This is a focused contribution rather than a
-claim of being the first study of every related hypothesis; the literature
-coverage should be expanded if the final search identifies a closer study.
+Our project does not introduce a new shaping method. We compare a
+progress-only reward, Manhattan PBRS, and shortest-path PBRS under the same
+Q-learning setup, varying maze depth and shaping scale. In the papers we
+reviewed, we did not find this exact comparison. That is the limited
+contribution we make; we would revise this claim if we find closer related
+work.
 
 \section{Hypotheses}
 
-The proposal specified the following predictions before the experiments:
+Before running the experiments, we expected:
 \begin{itemize}[leftmargin=*]
   \item \textbf{H1:} In the open maze, reward shaping improves learning speed
   compared with no shaping.
@@ -158,7 +137,7 @@ The proposal specified the following predictions before the experiments:
 
 \subsection{Environment and task reward}
 
-The environment is a deterministic \(9\times15\) GridWorld. The agent starts
+We use a deterministic \(9\times15\) GridWorld. The agent starts
 at \((4,1)\), the goal is at \((4,13)\), and the available actions move one cell
 up, down, left, or right. Border cells are walls. Attempting to move into a
 wall leaves the agent in its current state. The original reward is \(+1\)
@@ -199,7 +178,7 @@ three-scale batch for analysis.
 
 \subsection{Evaluation and statistical analysis}
 
-Each condition is trained with 20 seeds. Every 1,000 transitions, the
+We train each condition with 20 seeds. Every 1,000 transitions, the
 current greedy policy is evaluated for 10 episodes, each capped at 250 steps.
 The primary learning-curve measure is evaluation success rate at each
 checkpoint; we also report its mean across checkpoints for each seed. This
@@ -208,21 +187,20 @@ threshold-based time-to-convergence measure. Other recorded measures include
 the original training reward per transition, final greedy-policy revisit
 rate, and successful episode length relative to the BFS optimal path.
 
-The analysis script computes pointwise 95\% percentile-bootstrap confidence
-intervals by resampling independent training seeds. It also computes
-seed-paired differences between each shaped condition and the unshaped
-baseline. The intervals are descriptive; we do not interpret overlap or
-non-overlap alone as a formal hypothesis test. Revisit rate is measured in
-greedy evaluation episodes, not during exploratory training. Path-length
-statistics are conditional on evaluation episodes that reach the goal.
+We calculate pointwise 95\% percentile-bootstrap confidence intervals by
+resampling the training seeds. We also calculate paired differences between
+each shaped condition and the unshaped baseline using the same seeds. These
+intervals describe the results; we do not use interval overlap by itself as a
+hypothesis test. Revisit rate is measured during greedy evaluation, not
+exploratory training. Path-length statistics include only evaluation episodes
+that reach the goal.
 
 \section{Results}
 
-The two experiment batches contain 64 unique conditions after removing
-overlapping baseline runs, comprising 1,280 runs and 25,600 checkpoint
-records. The reported bootstrap summaries use \(n=20\) seeds per condition.
-Figure~\ref{fig:learning-curves} shows checkpoint success across the shaping
-scales and maze depths.
+After removing overlapping baseline runs, the two experiment batches contain
+64 unique conditions: 1,280 runs and 25,600 checkpoint records in total. Each
+condition has 20 seeds. Figure~\ref{fig:learning-curves} shows checkpoint
+success for the different scales and maze depths.
 
 \begin{figure}[ht]
 \centering
@@ -239,28 +217,26 @@ reference.}
 
 \subsection{Open layout}
 
-In the open layout, Manhattan and shortest-path PBRS at \(c=0.1\) achieved
-mean checkpoint success \(0.9995\) (95\% CI \([0.9985,1.0000]\)), compared
-with \(0.9450\) (\([0.9308,0.9595]\)) for no shaping. The paired improvement
-over baseline was \(0.0545\) (\([0.0403,0.0685]\)). All 20 seeds of these
-PBRS methods and the baseline had 100\% success in the final checkpoint.
-Thus, the observed PBRS benefit is in learning during the training budget,
-rather than final success.
+In the open layout, both Manhattan and shortest-path PBRS at \(c=0.1\) had
+mean checkpoint success of \(0.9995\) (95\% CI \([0.9985,1.0000]\)). The
+unshaped baseline had \(0.9450\) (\([0.9308,0.9595]\)), making the paired
+improvement \(0.0545\) (\([0.0403,0.0685]\)). All 20 seeds in these groups
+had 100\% success at the final checkpoint. The difference was therefore in
+how quickly the agents learned, not their final success.
 
-The naive method was sensitive to scale even in this simple layout. At
-\(c=0.1\), mean checkpoint success was \(0.3700\), final success was zero
-across seeds, and final greedy-policy revisit rate was \(0.9588\)
-(\([0.9550,0.9630]\)). At the smaller tested scales it performed much better.
-This illustrates that the scale and the definition of the shaping signal
-both matter.
+The naive method was sensitive to the shaping scale. At \(c=0.1\), mean
+checkpoint success was \(0.3700\), none of the seeds succeeded at the final
+checkpoint, and the final greedy-policy revisit rate was \(0.9588\)
+(\([0.9550,0.9630]\)). It did much better at the smaller scales. Both the
+scale and the type of shaping reward affected the results.
 
 \subsection{Dead-end layouts}
 
-Table~\ref{tab:checkpoint-success} compares the baseline and shortest-path
-PBRS at \(c=0.1\). Shortest-path PBRS outperformed the baseline on mean
-checkpoint success at every tested dead-end depth. The paired improvement
-increased from \(0.0793\) at \(k=2\) to \(0.3210\) at \(k=10\), with the
-reported 95\% intervals excluding zero at each depth.
+Table~\ref{tab:checkpoint-success} compares the baseline with shortest-path
+PBRS at \(c=0.1\). Shortest-path PBRS had higher mean checkpoint success at
+every dead-end depth. Its paired improvement over the baseline grew from
+\(0.0793\) at \(k=2\) to \(0.3210\) at \(k=10\); the reported 95\% intervals
+did not include zero at any depth.
 
 \begin{table}[ht]
 \centering
@@ -296,72 +272,60 @@ zero.
 
 \section{Discussion}
 
-\textbf{H1 is supported for PBRS in the open layout.} Both distance
-potentials improved mean checkpoint success over the baseline, and final
-success saturated for all three. This is consistent with shaping providing
-useful intermediate feedback when the distance heuristic aligns with the
-route. The naive method's strong dependence on \(c\) means the hypothesis
-should not be interpreted as saying every shaping method or scale helps.
+H1 is supported for PBRS in the open layout. Both PBRS methods had higher
+mean checkpoint success than the baseline, although all three reached 100\%
+final success. This suggests that shaping helped the agents learn sooner
+when the distance heuristic matched the route. The naive method also shows
+that this does not hold for every shaping reward or scale.
 
-\textbf{H2 is only partly supported, and its predicted scale/depth trend is
-not cleanly demonstrated.} Shortest-path PBRS remained beneficial as depth
-increased, as predicted. However, Manhattan PBRS did not show a gradual
-reduction in benefit: it failed across all tested scales at all obstacle
-depths. The data therefore show a robust finite-budget failure mode for this
-heuristic and training setup, but do not isolate a large-\(c\) threshold or
-establish the proposed monotonic relationship with \(k\). H2 should be
-reported as not supported in its specific predicted form.
+H2 is only partly supported. Shortest-path PBRS stayed effective as the
+dead ends got deeper, but Manhattan PBRS failed at every tested scale and
+depth. We therefore did not see the gradual change with depth or the
+large-scale threshold predicted by H2. The result is a failure within our
+training budget and setup; it does not show that Manhattan PBRS can never
+converge.
 
-\textbf{H3 is supported for naive shaping, with a qualification for PBRS.}
-Naive progress shaping in the dead-end layouts produced no final successes
-and many revisits, compared with high final success for the baseline.
-Shortest-path PBRS converged to optimal-length greedy paths in the measured
-evaluation: its mean path excess was zero in all three dead-end conditions.
-Manhattan PBRS did not converge within the fixed budget, so this experiment
-cannot test the conditional claim about final paths of Manhattan-PBRS
-policies that do converge. These finite-budget failures should not be
-presented as disproving the PBRS policy-invariance theorem.
+H3 is supported for naive shaping in the dead-end layouts: it had no final
+successes and many revisits, while the baseline had high final success.
+Shortest-path PBRS reached optimal-length greedy paths in our evaluation,
+with zero mean path excess at each depth. Manhattan PBRS did not converge
+within the training budget, so we cannot assess the prediction about its
+final paths if it converges.
 
-The results also show why final success alone can be misleading: the
-unshaped baseline eventually succeeds reliably in the shallower dead ends,
-but its mean success over checkpoints is lower than shortest-path PBRS.
-Conversely, final greedy revisit rates say nothing directly about revisits
-during exploratory training; they describe the learned evaluation policy
-only.
+Final success does not tell the whole story. The baseline eventually
+succeeded in the shallower dead ends, but its average success across
+checkpoints was lower than shortest-path PBRS. Also, the revisit rates here
+come from greedy evaluation and do not measure revisits during exploratory
+training.
 
 \section{Limitations}
 
-The study uses one deterministic GridWorld design per depth, one start and
-goal, tabular Q-learning, and a fixed training budget. Findings therefore do
-not establish how the methods behave in stochastic environments, different
-maze geometries, or with different exploration and learning-rate schedules.
-Ten evaluation episodes per checkpoint give a coarse success estimate. Mean
-checkpoint success is a useful aggregate but is not a threshold-based
-sample-efficiency metric. Revisit rates are computed only during greedy
-evaluation.
+We tested one deterministic GridWorld design per depth, with a single start
+and goal, tabular Q-learning, and a fixed training budget. The results may
+differ in stochastic environments, other maze layouts, or with different
+exploration and learning-rate schedules. Ten evaluation episodes per
+checkpoint also give only a rough estimate of success. Mean checkpoint
+success summarizes performance over training, but it is not a direct
+time-to-convergence measure. Revisit rates come only from greedy evaluation.
 
-The sharp failure of Manhattan PBRS in every obstacle condition deserves
-careful interpretation. The true-distance potential is an oracle-like
-reference that has access to obstacle-aware shortest-path distances; in
-practical tasks this information may not be available. The comparison thus
-isolates the effect of heuristic alignment, not the performance of two
-equally informed heuristics. The results are empirical evidence for this
-environment and protocol, not a universal claim that Manhattan PBRS cannot
-converge. A final version should also report any remaining instructor
-feedback and the team's confirmed individual contributions.
+The failure of Manhattan PBRS in the obstacle layouts should also be read in
+context. Shortest-path distance uses the maze walls and acts as an
+oracle-like heuristic; that information may not be available in a practical
+task. This experiment compares heuristic alignment, not two equally informed
+heuristics. Our results apply to this environment and training setup and do
+not show that Manhattan PBRS can never converge.
 
 \section{Conclusion}
 
-In this controlled maze study, shaping was not uniformly helpful. PBRS
-improved learning in the open layout, and obstacle-aware shortest-path PBRS
-substantially improved checkpoint success in the dead-end layouts. Naive
-progress shaping and Manhattan PBRS failed under the fixed finite training
-budget when the geometry made local distance progress misleading. These
-results support the practical importance of heuristic quality and shaping
-scale, while emphasizing that empirical finite-time behavior and theoretical
-policy invariance are different claims. The study's contribution is a
-controlled empirical comparison of these factors, not a new algorithm or a
-claim that all related shaping failures are unexplored.
+Shaping did not help in every case. PBRS improved learning in the open layout,
+and shortest-path PBRS also improved checkpoint success in the dead-end
+layouts. Naive progress shaping and Manhattan PBRS failed within our training
+budget when the maze made local progress toward the goal misleading. Overall,
+the results suggest that both the distance measure and the shaping scale
+matter. They also show that a theoretical guarantee about optimal policies
+does not determine how quickly an agent learns in a finite experiment. Our
+contribution is this comparison in a controlled maze setup, not a new
+algorithm.
 
 \section*{Individual Contributions}
 
