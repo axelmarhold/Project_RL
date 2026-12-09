@@ -8,17 +8,36 @@
 \usepackage{booktabs}
 \usepackage{enumitem}
 \usepackage{hyperref}
+\usepackage{microtype}
+\usepackage{titlesec}
 
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{0.55em}
+\setlength{\emergencystretch}{2em}
 \sloppy
 \graphicspath{{analysis_results/}{final_results/}}
 
 \title{\textbf{When Does Reward Shaping Help or Hurt?}\\
 Investigating Misleading Distance Heuristics in Q-Learning}
-\author{Axel Marhold \and David Kazuo Takeda \and Jo\~ao Paulo Ribeiro Pereira\\
-INF8250AE -- Reinforcement Learning}
-\date{Fall 2026}
+\author{
+  \begin{tabular}{ccc}
+    Axel Marhold & David Kazuo Takeda & Jo\~ao Paulo Ribeiro Pereira
+  \end{tabular}
+}
+\date{}
+
+\titleformat{\section}
+  {\large\bfseries}
+  {\thesection}
+  {0.7em}
+  {}
+\titleformat{\subsection}
+  {\normalsize\bfseries}
+  {\thesubsection}
+  {0.7em}
+  {}
+\titlespacing*{\section}{0pt}{1.5em}{0.5em}
+\titlespacing*{\subsection}{0pt}{1em}{0.35em}
 
 \begin{document}
 \maketitle
@@ -346,17 +365,13 @@ claim that all related shaping failures are unexplored.
 \section*{Individual Contributions}
 
 \begin{itemize}[leftmargin=*]
-  \item \textbf{Axel Marhold:} [Describe contributions to implementation,
-  experiment design/execution, analysis, and writing.]
-  \item \textbf{David Kazuo Takeda:} [Describe contributions to implementation,
-  experiment design/execution, analysis, and writing.]
-  \item \textbf{Jo\~ao Paulo Ribeiro Pereira:} [Describe contributions to
-  implementation, experiment design/execution, analysis, and writing.]
+  \item \textbf{Axel Marhold} --- contribution details to be completed by the
+  team.
+  \item \textbf{David Kazuo Takeda} --- contribution details to be completed
+  by the team.
+  \item \textbf{Jo\~ao Paulo Ribeiro Pereira} --- contribution details to be
+  completed by the team.
 \end{itemize}
-
-\textbf{Team note:} Replace the bracketed prompts with the agreed description
-of each person's actual contributions. All team members should review and
-contribute to the report, as required by the course instructions.
 
 \begin{thebibliography}{9}
 \bibitem{devlin2012}
