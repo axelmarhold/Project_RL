@@ -305,27 +305,31 @@ every dead-end depth. Its paired improvement over the baseline grew from
 \(0.0793\) at \(k=2\), to \(0.1438\) at \(k=6\), and \(0.3210\) at \(k=10\).
 The corresponding paired 95\% intervals were
 \([0.0590,0.1013]\), \([0.1150,0.1735]\), and \([0.2668,0.3798]\). The
-intervals exclude zero at all three depths.
+intervals exclude zero at all three depths. The table also reports final
+path excess, which shows whether successful evaluation paths were longer
+than the BFS shortest path.
 
 \begin{table}[ht]
 \centering
 \small
-\begin{tabular}{r l c c}
+\begin{tabular}{r l c c c}
 \toprule
-\(k\) & Method & Mean checkpoint success (95\% CI) & Final success \\
+\(k\) & Method & \shortstack{Mean checkpoint\\success (95\% CI)} &
+\shortstack{Final\\success} & \shortstack{Path excess\\(95\% CI)} \\
 \midrule
-2  & No shaping & \(0.919\ [0.899,0.938]\) & \(1.00\) \\
-2  & Shortest-path PBRS & \(0.998\ [0.995,1.000]\) & \(1.00\) \\
-6  & No shaping & \(0.850\ [0.824,0.876]\) & \(1.00\) \\
-6  & Shortest-path PBRS & \(0.994\ [0.987,1.000]\) & \(1.00\) \\
-10 & No shaping & \(0.665\ [0.606,0.719]\) & \(0.99\) \\
-10 & Shortest-path PBRS & \(0.986\ [0.976,0.995]\) & \(1.00\) \\
+2  & No shaping & \(0.919\ [0.899,0.938]\) & \(1.00\) & \(0.70\ [0.30,1.20]\) \\
+2  & Shortest-path PBRS & \(0.998\ [0.995,1.000]\) & \(1.00\) & \(0.00\ [0.00,0.00]\) \\
+6  & No shaping & \(0.850\ [0.824,0.876]\) & \(1.00\) & \(0.60\ [0.20,1.00]\) \\
+6  & Shortest-path PBRS & \(0.994\ [0.987,1.000]\) & \(1.00\) & \(0.00\ [0.00,0.00]\) \\
+10 & No shaping & \(0.665\ [0.606,0.719]\) & \(0.99\) & \(5.65\ [1.20,14.05]\) \\
+10 & Shortest-path PBRS & \(0.986\ [0.976,0.995]\) & \(1.00\) & \(0.00\ [0.00,0.00]\) \\
 \bottomrule
 \end{tabular}
-\caption{Checkpoint-averaged success and final success for the unshaped
-baseline and shortest-path PBRS at \(c=0.1\). Confidence intervals for the
-checkpoint measure are seed-bootstrap intervals; final success is the mean
-of the 20 seed-level evaluation success rates.}
+\caption{Checkpoint-averaged success, final success, and final path excess for
+the unshaped baseline and shortest-path PBRS at \(c=0.1\). Confidence
+intervals are seed-bootstrap intervals. Path excess is the number of steps
+beyond the BFS shortest path, averaged over successful episodes within each
+seed; final success is the mean of the 20 seed-level evaluation success rates.}
 \label{tab:checkpoint-success}
 \end{table}
 
@@ -343,6 +347,10 @@ similarly high revisit rates. The unshaped baseline and shortest-path PBRS
 had zero final revisit rate at \(k=2\) and \(k=6\); at \(k=10\), the baseline
 mean final revisit rate was \(0.036\), while shortest-path PBRS remained at
 zero.
+Shortest-path PBRS also had zero mean path excess at all three depths,
+compared with \(0.70\), \(0.60\), and \(5.65\) extra steps for the baseline
+as \(k\) increased (Table~\ref{tab:checkpoint-success}). These path statistics
+include successful greedy-evaluation episodes only.
 
 \subsection{Effect of shaping scale}
 
@@ -418,7 +426,8 @@ H3 is supported for naive shaping in the dead-end layouts: its final greedy
 policies had no evaluation successes and many revisits, while the baseline
 had high final evaluation success.
 Shortest-path PBRS reached optimal-length greedy paths in our evaluation,
-with zero mean path excess at each depth. Manhattan-PBRS greedy policies had
+with zero mean path excess at each depth
+(Table~\ref{tab:checkpoint-success}). Manhattan-PBRS greedy policies had
 no successful episodes in the final evaluation, so we cannot assess the
 prediction about the final paths of Manhattan-PBRS policies that do converge.
 
@@ -465,7 +474,9 @@ goal during training. Overall, the results suggest that both the distance
 measure and shaping scale matter. They also show that a theoretical
 guarantee about optimal policies does not determine learning speed in a
 finite experiment. Our contribution is this comparison in a controlled maze
-setup, not a new algorithm.
+setup, not a new algorithm. Next, we would test more maze layouts and
+stochastic transitions, and see whether an approximate distance potential
+can help without full knowledge of the maze walls.
 
 \section{Reproducibility}
 
