@@ -1,5 +1,16 @@
 .venv/
 __pycache__/
 *.pyc
+.DS_Store
 pilot/
+preliminary/
 results/
+*.zip
+
+# Ignore individual training snapshots
+final_results/*.npz
+low_scale_results/*.npz
+
+# Keep seed 0 for reproducible heatmaps
+!final_results/*_s0.npz
+!low_scale_results/*_s0.npz

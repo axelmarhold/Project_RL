@@ -1,0 +1,25 @@
+{
+  "depths": [
+    0,
+    2,
+    6,
+    10
+  ],
+  "scales": [
+    0.01,
+    0.1,
+    1.0
+  ],
+  "noise": [
+    0.0
+  ],
+  "seeds": 20,
+  "steps": 20000,
+  "checkpoint": 1000,
+  "eval_episodes": 10,
+  "max_steps": 250,
+  "gamma": 0.99,
+  "alpha": 0.1,
+  "backend": "gymnasium",
+  "out": "final_results"
+}
