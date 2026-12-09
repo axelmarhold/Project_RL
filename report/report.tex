@@ -440,12 +440,6 @@ shortest-path PBRS measures progress around walls, so it can reward a move
 that initially increases Manhattan distance when that move leads along a
 shorter route to the goal.
 
-Final success does not tell the whole story. The baseline eventually
-succeeded in the shallower dead ends, but its average success across
-checkpoints was lower than shortest-path PBRS. Also, the revisit rates here
-come from greedy evaluation and do not measure revisits during exploratory
-training.
-
 \section{Limitations}
 
 We tested one deterministic GridWorld design per depth, with a single start
