@@ -25,7 +25,7 @@ Investigating Misleading Distance Heuristics in Q-Learning}
     Axel Marhold & David Kazuo Takeda & Jo\~ao Paulo Ribeiro Pereira
   \end{tabular}
 }
-\date{Project meeting: \textit{date to be confirmed}}
+\date{}
 
 \titleformat{\section}
   {\large\bfseries}
@@ -123,6 +123,15 @@ includes reward shaping among several approaches to maze solving
 choice of distance potential, dead-end depth, shaping scale, and training
 budget. These differences define the scope of our project; they do not prove
 that no previous study has made a similar comparison.
+
+Marom and Rosman provide another empirical example in a gridworld and
+backgammon. Their belief reward shaping method uses prior beliefs about
+rewards that decay with experience, and they report faster learning when
+intuitive priors are supplied \cite{marom2018}. Our experiment uses a
+different mechanism: fixed distance-based rewards, with maze depth and
+shaping scale varied under one Q-learning protocol. The shared use of a
+gridworld makes their work relevant, while the shaping mechanism and
+experimental question differ.
 
 Our contribution is a controlled empirical comparison of those three
 shaping choices across four maze depths and five scales, using the same
@@ -253,6 +262,26 @@ success rates from the \(\epsilon\)-greedy training episodes.}
 \label{fig:learning-curves}
 \end{figure}
 
+\begin{figure}[ht]
+\centering
+\includegraphics[width=.48\textwidth]{success_rate_d10_c0.1_n0.0.png}
+\includegraphics[width=.48\textwidth]{train_return_rate_d10_c0.1_n0.0.png}
+\caption{Greedy-policy evaluation success (left) and original task-reward
+rate during \(\epsilon\)-greedy training (right), at \(k=10\) and \(c=0.1\).
+The training reward rate is the number of unshaped goal rewards per
+environment transition in each 1,000-step window; a positive value indicates
+that goal rewards occurred during training, but it is not an episode success
+rate. Shading shows mean \(\pm1.96\) standard errors across seeds.}
+\label{fig:train-vs-eval}
+\end{figure}
+
+The right panel helps distinguish exploration from the final policy
+evaluation. At \(k=10\) and \(c=0.1\), 19 of 20 seeds each for naive
+shaping and Manhattan PBRS received at least one original goal reward during
+training, even though their final greedy policies had zero evaluation
+success. Thus, these agents sometimes reached the goal while exploring, but
+did not learn a successful greedy policy within the training budget.
+
 \subsection{Open layout}
 
 In the open layout, both Manhattan and shortest-path PBRS at \(c=0.1\) had
@@ -360,11 +389,10 @@ shown in Figure~\ref{fig:learning-curves}.}
 \begin{figure}[ht]
 \centering
 \includegraphics[width=\linewidth]{visitation_heatmaps_d10_n0.0.png}
-\caption{Per-cell visits in the final greedy evaluation for seed 0 at
-\(k=10\). The three panels share a \(\log(1+\text{visits})\) color scale.
-These maps illustrate individual runs and are not averages across the 20
-seeds; aggregate success and uncertainty are shown in
-Figure~\ref{fig:learning-curves}.}
+\caption{Mean per-cell visits in the final greedy evaluation at \(k=10\),
+averaged across all 20 seeds. The four methods share a
+\(\log(1+\text{mean visits})\) color scale. Aggregate success and uncertainty
+are shown in Figure~\ref{fig:learning-curves}.}
 \label{fig:visitation-heatmaps}
 \end{figure}
 
@@ -450,27 +478,27 @@ batches and combine the results with:
 python experiment.py --out final_results
 python experiment.py --scales 0.0001 0.001 --out low_scale_results
 python analysis.py --results final_results low_scale_results
-python plots.py --results final_results --depth 10 --report-figures-only
+python plots.py --results final_results --depth 10 --heatmap-seeds 20 --report-figures-only
 \end{verbatim}
 The first two commands save the two scale ranges separately. The analysis
 script removes overlapping baseline runs and computes the reported
 seed-bootstrap summaries. The plotting command also generates the
-maze-layout and example visitation figures; the latter uses seed 0 and
-should not be read as a multi-seed average. Running the experiments requires
-substantially more time than compiling the report PDF.
+maze-layout figure and visitation heatmaps averaged across all 20 seeds.
+Running the experiments requires substantially more time than compiling the
+report PDF.
 
 \section*{Individual Contributions}
 
-The entries below summarize work visible in the repository and should be
-confirmed by the team, including any contributions not captured in Git.
 \begin{itemize}[leftmargin=*]
   \item \textbf{Axel Marhold} --- GridWorld implementation, Q-learning
   experiment framework, statistical analysis, and result visualizations.
-  \item \textbf{David Kazuo Takeda} --- individual contributions to be
-  confirmed with the team.
+  \item \textbf{David Kazuo Takeda} --- report drafting and editing,
+  literature review.
   \item \textbf{Jo\~ao Paulo Ribeiro Pereira} --- report drafting and editing,
-  literature review, and GitHub Actions setup for PDF builds.
+  literature review.
 \end{itemize}
+
+\noindent\textbf{Project meeting:} 2026 December 10, with TA Ali Saheb Pasand.
 
 \clearpage
 \begin{thebibliography}{9}
@@ -495,6 +523,14 @@ In \emph{Proceedings of ICML}, pages 278--287, 1999.
 A. Patterson, S. Neumann, M. White, and A. White.
 Empirical design in reinforcement learning.
 \emph{Journal of Machine Learning Research}, 25(318):1--63, 2024.
+
+\bibitem{marom2018}
+O. Marom and B. Rosman.
+Belief reward shaping in reinforcement learning.
+\emph{Proceedings of the AAAI Conference on Artificial Intelligence},
+32(1), 2018.
+\href{https://doi.org/10.1609/aaai.v32i1.11741}
+{doi:10.1609/aaai.v32i1.11741}.
 
 \bibitem{randlov1998}
 J. Randl{\o}v and P. Alstr{\o}m.

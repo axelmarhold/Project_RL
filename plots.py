@@ -33,23 +33,34 @@ def plot_layouts(folder):
     plt.close(fig)
 
 
-def plot_visitation_comparison(folder, depth, scale, noise, seed):
+def plot_visitation_comparison(folder, depth, scale, noise, seed_count):
     methods = (
         ('none', 0.0, 'No shaping'),
         ('naive', scale, 'Naive progress'),
+        ('pbrs_manhattan', scale, 'Manhattan PBRS'),
         ('pbrs_shortest', scale, 'Shortest-path PBRS'),
     )
     world = GridWorld(depth, noise)
     maps = []
 
     for method, method_scale, label in methods:
-        path = folder/f'd{depth}_{method}_c{method_scale}_n{noise}_s{seed}.npz'
+        seed_visits = []
 
-        if not path.exists():
-            raise FileNotFoundError(f'Missing visitation data: {path}')
+        for seed in range(seed_count):
+            path = folder/f'd{depth}_{method}_c{method_scale}_n{noise}_s{seed}.npz'
 
-        with np.load(path) as data:
-            values = np.log1p(data['visits'].astype(float).reshape(world.rows, world.cols))
+            if not path.exists():
+                raise FileNotFoundError(f'Missing visitation data: {path}')
+
+            with np.load(path) as data:
+                visits = data['visits'].astype(float)
+
+            if visits.shape != (world.n_states,):
+                raise ValueError(f'Unexpected visits shape in {path}: {visits.shape}')
+
+            seed_visits.append(visits)
+
+        values = np.log1p(np.mean(seed_visits, axis=0).reshape(world.rows, world.cols))
 
         for r, c in world.walls:
             values[r, c] = np.nan
@@ -59,7 +70,7 @@ def plot_visitation_comparison(folder, depth, scale, noise, seed):
     vmax = max(float(np.nanmax(values)) for _, values in maps)
     cmap = plt.get_cmap('viridis').copy()
     cmap.set_bad('0.45')
-    fig, axes = plt.subplots(1, len(maps), figsize=(12, 4), constrained_layout=True)
+    fig, axes = plt.subplots(1, len(maps), figsize=(14, 4), constrained_layout=True)
     image = None
 
     for ax, (label, values) in zip(axes, maps):
@@ -72,8 +83,8 @@ def plot_visitation_comparison(folder, depth, scale, noise, seed):
         ax.set_xticks([])
         ax.set_yticks([])
 
-    fig.colorbar(image, ax=axes, label='log(1 + cell visits)')
-    fig.suptitle(f'Final greedy evaluation visits, depth {depth}, seed {seed}')
+    fig.colorbar(image, ax=axes, label='log(1 + mean cell visits)')
+    fig.suptitle(f'Mean final greedy-evaluation visits, depth {depth}, {seed_count} seeds')
     fig.savefig(folder/f'visitation_heatmaps_d{depth}_n{noise}.png', dpi=180)
     plt.close(fig)
 
@@ -85,13 +96,19 @@ def main():
     p.add_argument('--scale', type=float, default=0.1)
     p.add_argument('--noise', type=float, default=0.0)
     p.add_argument('--seed', type=int, default=0)
+    p.add_argument('--heatmap-seeds', type=int, default=20)
     p.add_argument('--report-figures-only', action='store_true')
     args = p.parse_args()
+
+    if args.heatmap_seeds <= 0:
+        p.error('--heatmap-seeds must be positive')
+
     folder = Path(args.results)
 
     if args.report_figures_only:
         plot_layouts(folder)
-        plot_visitation_comparison(folder, args.depth, args.scale, args.noise, args.seed)
+        plot_visitation_comparison(folder, args.depth, args.scale, args.noise,
+                                   args.heatmap_seeds)
         return
 
     groups = defaultdict(lambda: defaultdict(list))
@@ -171,7 +188,8 @@ def main():
             plt.close(fig)
 
     plot_layouts(folder)
-    plot_visitation_comparison(folder, args.depth, args.scale, args.noise, args.seed)
+    plot_visitation_comparison(folder, args.depth, args.scale, args.noise,
+                               args.heatmap_seeds)
 
 
 if __name__ == '__main__':
