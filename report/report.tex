@@ -9,6 +9,7 @@
 \usepackage{booktabs}
 \usepackage{enumitem}
 \usepackage{hyperref}
+\usepackage{placeins}
 \usepackage[expansion=false]{microtype}
 \usepackage{titlesec}
 
@@ -138,8 +139,7 @@ shaping choices across four maze depths and five scales, using the same
 Q-learning and evaluation protocol. We report both cases where shaping
 helps and where greedy evaluation fails, with results across 20 seeds and
 seed-level bootstrap intervals. This is a focused comparison, not a new
-algorithm or a claim that reward-shaping failures are new. A broader
-literature search may identify additional closely related experiments.
+algorithm or a claim that reward-shaping failures are new.
 
 \section{Hypotheses}
 
@@ -329,6 +329,8 @@ of the 20 seed-level evaluation success rates.}
 \label{tab:checkpoint-success}
 \end{table}
 
+\FloatBarrier
+
 Across all five tested scales from \(10^{-4}\) to \(1\), the current results
 show zero success at the final greedy-policy evaluation checkpoint for naive
 progress shaping and Manhattan PBRS in each dead-end layout. The training
@@ -492,9 +494,9 @@ report PDF.
 \begin{itemize}[leftmargin=*]
   \item \textbf{Axel Marhold} --- GridWorld implementation, Q-learning
   experiment framework, statistical analysis, and result visualizations.
-  \item \textbf{David Kazuo Takeda} --- report drafting and editing,
+  \item \textbf{David Kazuo Takeda} --- Report drafting and editing,
   literature review.
-  \item \textbf{Jo\~ao Paulo Ribeiro Pereira} --- report drafting and editing,
+  \item \textbf{Jo\~ao Paulo Ribeiro Pereira} --- Report drafting and editing,
   literature review.
 \end{itemize}
 
