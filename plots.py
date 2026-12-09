@@ -7,6 +7,77 @@ import numpy as np
 from gridworld import GridWorld
 
 
+def plot_layouts(folder):
+    depths = (0, 2, 6, 10)
+    fig, axes = plt.subplots(2, 2, figsize=(9, 6), constrained_layout=True)
+    cmap = plt.get_cmap('viridis').copy()
+    cmap.set_bad('0.45')
+
+    for ax, depth in zip(axes.flat, depths):
+        world = GridWorld(depth)
+        grid = np.zeros((world.rows, world.cols), dtype=float)
+
+        for r, c in world.walls:
+            grid[r, c] = np.nan
+
+        ax.imshow(grid, cmap=cmap, vmin=0, vmax=1, interpolation='none')
+        ax.text(world.start[1], world.start[0], 'S', ha='center', va='center',
+                color='white', weight='bold')
+        ax.text(world.goal[1], world.goal[0], 'G', ha='center', va='center',
+                color='white', weight='bold')
+        ax.set_title(f'Dead-end depth k = {depth}')
+        ax.set_xticks([])
+        ax.set_yticks([])
+
+    fig.savefig(folder/'maze_layouts.png', dpi=180)
+    plt.close(fig)
+
+
+def plot_visitation_comparison(folder, depth, scale, noise, seed):
+    methods = (
+        ('none', 0.0, 'No shaping'),
+        ('naive', scale, 'Naive progress'),
+        ('pbrs_shortest', scale, 'Shortest-path PBRS'),
+    )
+    world = GridWorld(depth, noise)
+    maps = []
+
+    for method, method_scale, label in methods:
+        path = folder/f'd{depth}_{method}_c{method_scale}_n{noise}_s{seed}.npz'
+
+        if not path.exists():
+            raise FileNotFoundError(f'Missing visitation data: {path}')
+
+        with np.load(path) as data:
+            values = np.log1p(data['visits'].astype(float).reshape(world.rows, world.cols))
+
+        for r, c in world.walls:
+            values[r, c] = np.nan
+
+        maps.append((label, values))
+
+    vmax = max(float(np.nanmax(values)) for _, values in maps)
+    cmap = plt.get_cmap('viridis').copy()
+    cmap.set_bad('0.45')
+    fig, axes = plt.subplots(1, len(maps), figsize=(12, 4), constrained_layout=True)
+    image = None
+
+    for ax, (label, values) in zip(axes, maps):
+        image = ax.imshow(values, cmap=cmap, vmin=0, vmax=vmax, interpolation='none')
+        ax.text(world.start[1], world.start[0], 'S', ha='center', va='center',
+                color='white', weight='bold')
+        ax.text(world.goal[1], world.goal[0], 'G', ha='center', va='center',
+                color='white', weight='bold')
+        ax.set_title(label)
+        ax.set_xticks([])
+        ax.set_yticks([])
+
+    fig.colorbar(image, ax=axes, label='log(1 + cell visits)')
+    fig.suptitle(f'Final greedy evaluation visits, depth {depth}, seed {seed}')
+    fig.savefig(folder/f'visitation_heatmaps_d{depth}_n{noise}.png', dpi=180)
+    plt.close(fig)
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--results', default='results')
@@ -14,8 +85,15 @@ def main():
     p.add_argument('--scale', type=float, default=0.1)
     p.add_argument('--noise', type=float, default=0.0)
     p.add_argument('--seed', type=int, default=0)
+    p.add_argument('--report-figures-only', action='store_true')
     args = p.parse_args()
     folder = Path(args.results)
+
+    if args.report_figures_only:
+        plot_layouts(folder)
+        plot_visitation_comparison(folder, args.depth, args.scale, args.noise, args.seed)
+        return
+
     groups = defaultdict(lambda: defaultdict(list))
 
     with (folder/'metrics.csv').open() as f:
@@ -91,6 +169,10 @@ def main():
             fig.tight_layout()
             fig.savefig(folder/f'{name}_{path.stem}.png', dpi=160)
             plt.close(fig)
+
+    plot_layouts(folder)
+    plot_visitation_comparison(folder, args.depth, args.scale, args.noise, args.seed)
+
 
 if __name__ == '__main__':
     main()
