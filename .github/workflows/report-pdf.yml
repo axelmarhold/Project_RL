@@ -1,0 +1,36 @@
+name: Build report PDF
+
+on:
+  push:
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install LaTeX
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends texlive-latex-extra texlive-fonts-recommended
+
+      - name: Compile report
+        run: |
+          pdflatex -interaction=nonstopmode -halt-on-error -output-directory=report report/report.tex
+          pdflatex -interaction=nonstopmode -halt-on-error -output-directory=report report/report.tex
+
+      - name: Upload compiled PDF
+        uses: actions/upload-artifact@v4
+        with:
+          name: project-report-pdf
+          path: report/report.pdf
+          if-no-files-found: error
+          retention-days: 30
