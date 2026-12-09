@@ -157,7 +157,18 @@ factor \(\gamma=0.99\), and an \(\epsilon\)-greedy behavior policy. Exploration
 starts at \(\epsilon=1\), decays linearly to \(0.05\) over 70\% of training,
 and remains at \(0.05\) thereafter. Each run lasts 20,000 environment
 transitions; an episode is reset after goal termination or 250 transitions.
-The environment is deterministic (\(\text{noise}=0\)).
+The environment is deterministic (\(\text{noise}=0\)). Each Q-table starts
+with zero values, and ties between greedy actions are broken at random.
+
+At each transition, we update the selected state-action value using
+\[
+Q(s_t,a_t) \leftarrow Q(s_t,a_t) + \alpha
+\left[r_t^{\mathrm{train}}+
+\gamma(1-d_t)\max_{a'}Q(s_{t+1},a')-Q(s_t,a_t)\right],
+\]
+where \(r_t^{\mathrm{train}}\) is the task reward plus any shaping reward, and
+\(d_t=1\) only when the agent reaches the goal. The 250-transition episode
+limit resets the environment but does not remove the bootstrap term.
 
 We compare four reward conditions:
 \begin{enumerate}[leftmargin=*]
@@ -235,8 +246,10 @@ scale and the type of shaping reward affected the results.
 Table~\ref{tab:checkpoint-success} compares the baseline with shortest-path
 PBRS at \(c=0.1\). Shortest-path PBRS had higher mean checkpoint success at
 every dead-end depth. Its paired improvement over the baseline grew from
-\(0.0793\) at \(k=2\) to \(0.3210\) at \(k=10\); the reported 95\% intervals
-did not include zero at any depth.
+\(0.0793\) at \(k=2\), to \(0.1438\) at \(k=6\), and \(0.3210\) at \(k=10\).
+The corresponding paired 95\% intervals were
+\([0.0590,0.1013]\), \([0.1150,0.1735]\), and \([0.2668,0.3798]\). The
+intervals exclude zero at all three depths.
 
 \begin{table}[ht]
 \centering
@@ -270,6 +283,50 @@ had zero final revisit rate at \(k=2\) and \(k=6\); at \(k=10\), the baseline
 mean final revisit rate was \(0.036\), while shortest-path PBRS remained at
 zero.
 
+\subsection{Effect of shaping scale}
+
+The effect of the shaping scale depends on the method. Table~\ref{tab:scale}
+shows the mean checkpoint success for the open layout and the deepest
+dead-end layout. In the open layout, both PBRS methods had a mean of \(0.9995\)
+at every tested scale. Naive shaping was close to the baseline at the three
+smallest scales, but its mean fell to \(0.370\) at \(c=0.1\) and \(0.233\) at
+\(c=1\). At these two scales, none of the 20 seeds succeeded at the final
+checkpoint.
+
+The pattern was different at \(k=10\). Shortest-path PBRS had a mean
+checkpoint success of \(0.9855\) at all five scales, while naive shaping and
+Manhattan PBRS had zero success at every scale. The baseline mean was
+\(0.6645\). Thus, lowering the scale did not resolve the failures of these
+two methods in the deepest maze. These results suggest that scale matters,
+but that the distance measure also matters when the maze contains obstacles.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{llrcr}
+\toprule
+Layout & Method & Scale \(c\) & Mean checkpoint success & Final success \\
+\midrule
+Open & No shaping & -- & \(0.945\) & \(1.00\) \\
+Open & Naive & \(0.0001\) & \(0.958\) & \(1.00\) \\
+Open & Naive & \(0.001\) & \(0.955\) & \(1.00\) \\
+Open & Naive & \(0.01\) & \(0.943\) & \(1.00\) \\
+Open & Naive & \(0.1\) & \(0.370\) & \(0.00\) \\
+Open & Naive & \(1.0\) & \(0.233\) & \(0.00\) \\
+Open & Both PBRS methods & All & \(0.9995\) & \(1.00\) \\
+\(k=10\) & No shaping & -- & \(0.665\) & \(0.99\) \\
+\(k=10\) & Naive & All & \(0.000\) & \(0.00\) \\
+\(k=10\) & Manhattan PBRS & All & \(0.000\) & \(0.00\) \\
+\(k=10\) & Shortest-path PBRS & All & \(0.9855\) & \(1.00\) \\
+\bottomrule
+\end{tabular}
+\caption{Mean checkpoint success across the 20 seeds. ``All'' refers to all
+five tested scales, from \(10^{-4}\) to \(1\); the displayed PBRS means were
+the same at every scale. Confidence intervals for checkpoint success are
+shown in Figure~\ref{fig:learning-curves}.}
+\label{tab:scale}
+\end{table}
+
 \section{Discussion}
 
 H1 is supported for PBRS in the open layout. Both PBRS methods had higher
@@ -291,6 +348,15 @@ Shortest-path PBRS reached optimal-length greedy paths in our evaluation,
 with zero mean path excess at each depth. Manhattan PBRS did not converge
 within the training budget, so we cannot assess the prediction about its
 final paths if it converges.
+
+The naive reward gives a bonus for moving closer to the goal, but no matching
+penalty for moving away. In a maze, an agent can therefore collect progress
+bonuses while repeating parts of a route instead of reaching the goal. The
+high revisit rates we observed are consistent with this explanation, though
+our experiments do not isolate the cause of the revisits. In contrast,
+shortest-path PBRS measures progress around walls, so it can reward a move
+that initially increases Manhattan distance when that move leads along a
+shorter route to the goal.
 
 Final success does not tell the whole story. The baseline eventually
 succeeded in the shallower dead ends, but its average success across
