@@ -145,8 +145,7 @@ algorithm or a claim that reward-shaping failures are new.
 
 Before running the experiments, we expected:
 \begin{itemize}[leftmargin=*]
-  \item \textbf{H1:} In the open maze, reward shaping improves learning speed
-  compared with no shaping.
+  \item \textbf{H1:} In an open maze with few walls, every shaped condition has a higher return rate than no shaping, and the potential based on true shortest-path distance is best.
   \item \textbf{H2:} In dead-end mazes, the benefit of Manhattan-distance PBRS
   shrinks as dead-end depth \(k\) increases; sufficiently large shaping scale
   \(c\) can make its benefit negative, while shortest-path PBRS remains
@@ -235,9 +234,8 @@ that reach the goal.
 After removing overlapping baseline runs, the two experiment batches contain
 64 unique conditions: 1,280 runs and 25,600 checkpoint records in total. Each
 condition has 20 seeds. Figure~\ref{fig:maze-layouts} shows the four
-environments. Figure~\ref{fig:learning-curves} shows greedy-policy
-evaluation success at each training checkpoint, not success during
-\(\epsilon\)-greedy training.
+environments. Figure~\ref{fig:learning-curves} shows mean greedy-policy
+evaluation success across training checkpoints.
 
 \begin{figure}[ht]
 \centering
@@ -275,8 +273,8 @@ rate. Shading shows mean \(\pm1.96\) standard errors across seeds.}
 \label{fig:train-vs-eval}
 \end{figure}
 
-The right panel helps distinguish exploration from the final policy
-evaluation. At \(k=10\) and \(c=0.1\), 19 of 20 seeds each for naive
+The right panel of Figure~\ref{fig:train-vs-eval}
+helps distinguish exploration from the final policy evaluation. At \(k=10\) and \(c=0.1\), 19 of 20 seeds each for naive
 shaping and Manhattan PBRS received at least one original goal reward during
 training, even though their final greedy policies had zero evaluation
 success. Thus, these agents sometimes reached the goal while exploring, but
@@ -399,8 +397,8 @@ shown in Figure~\ref{fig:learning-curves}.}
 \begin{figure}[ht]
 \centering
 \includegraphics[width=\linewidth]{visitation_heatmaps_d10_n0.0.png}
-\caption{Mean per-cell visits in the final greedy evaluation at \(k=10\),
-averaged across all 20 seeds. The four methods share a
+\caption{Mean per-cell visits in the final greedy evaluation at \(k=10\)
+and \(c=0.1\), averaged across all 20 seeds. The four methods share a
 \(\log(1+\text{mean visits})\) color scale. Aggregate success and uncertainty
 are shown in Figure~\ref{fig:learning-curves}.}
 \label{fig:visitation-heatmaps}
@@ -408,11 +406,18 @@ are shown in Figure~\ref{fig:learning-curves}.}
 
 \section{Discussion}
 
-H1 is supported for PBRS in the open layout. Both PBRS methods had higher
-mean checkpoint success than the baseline, although all three reached 100\%
-final success. This suggests that shaping helped the agents learn sooner
-when the distance heuristic matched the route. The naive method also shows
-that this does not hold for every shaping reward or scale.
+H1 is partially supported. In the open layout, both PBRS methods
+achieved a higher mean training return rate than the unshaped
+baseline at every tested scale. At \(c=0.1\), both PBRS methods
+achieved a return rate of \(0.04575\), compared with \(0.04102\)
+for the baseline and \(0.01275\) for naive shaping. Naive shaping
+improved the return rate at the three smallest scales but performed
+worse than the baseline at the two largest scales. Both PBRS methods
+performed equally well because Manhattan and shortest-path distances
+are identical in the open layout. They also achieved higher mean
+checkpoint success than the baseline, although all three reached
+100\% final evaluation success.
+
 
 H2 is only partly supported. Shortest-path PBRS stayed effective as the
 dead ends got deeper, but the Manhattan-PBRS greedy policies had zero success
@@ -498,14 +503,14 @@ report PDF.
 
 \begin{itemize}[leftmargin=*]
   \item \textbf{Axel Marhold} --- GridWorld implementation, Q-learning
-  experiment framework, statistical analysis, and result visualizations.
+  experiment framework, result visualizations, and report editing.
   \item \textbf{David Kazuo Takeda} --- Report drafting and editing,
   literature review.
   \item \textbf{Jo\~ao Paulo Ribeiro Pereira} --- Report drafting and editing,
   literature review.
 \end{itemize}
 
-\noindent\textbf{Project meeting:} 2026 December 10, with TA Ali Saheb Pasand.
+\noindent\textbf{Project meeting:} 2026 December 9, with TA Ali Saheb Pasand.
 
 \clearpage
 \begin{thebibliography}{9}
@@ -521,7 +526,8 @@ reward shaping.
 In \emph{Proceedings of ICML}, pages 278--287, 1999.
 
 \bibitem{mazeSurvey2026}
-\emph{An Investigation on Reinforcement Learning Approaches to Maze Solving}.
+W. Li.
+An Investigation on Reinforcement Learning Approaches to Maze Solving.
 \emph{Theoretical and Natural Science}, 175(1):58--65, 2026.
 \href{https://doi.org/10.54254/2753-8818/2026.pu35230}
 {doi:10.54254/2753-8818/2026.pu35230}.
